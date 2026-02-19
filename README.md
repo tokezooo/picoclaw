@@ -283,6 +283,8 @@ Talk to your picoclaw through Telegram, Discord, DingTalk, or LINE
     "telegram": {
       "enabled": true,
       "token": "YOUR_BOT_TOKEN",
+      "group_policy": "mention_only",
+      "mention_patterns": ["picoclaw", "васек"],
       "allow_from": ["YOUR_USER_ID"]
     }
   }
@@ -290,6 +292,7 @@ Talk to your picoclaw through Telegram, Discord, DingTalk, or LINE
 ```
 
 > Get your user ID from `@userinfobot` on Telegram.
+> `group_policy`: `all` or `mention_only` (recommended for group chats).
 
 **3. Run**
 
@@ -748,6 +751,8 @@ picoclaw agent -m "Hello"
     "telegram": {
       "enabled": true,
       "token": "123456:ABC...",
+      "group_policy": "mention_only",
+      "mention_patterns": ["picoclaw"],
       "allow_from": ["123456789"]
     },
     "discord": {

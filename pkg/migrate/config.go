@@ -146,6 +146,18 @@ func ConvertConfig(data map[string]interface{}) (*config.Config, []string, error
 				if v, ok := getString(cMap, "token"); ok {
 					cfg.Channels.Telegram.Token = v
 				}
+				if v, ok := getString(cMap, "bot_token"); ok {
+					cfg.Channels.Telegram.BotToken = v
+					if cfg.Channels.Telegram.Token == "" {
+						cfg.Channels.Telegram.Token = v
+					}
+				}
+				if v, ok := getString(cMap, "group_policy"); ok {
+					cfg.Channels.Telegram.GroupPolicy = v
+				}
+				if v := getStringSlice(cMap, "mention_patterns"); len(v) > 0 {
+					cfg.Channels.Telegram.MentionPatterns = v
+				}
 			case "discord":
 				cfg.Channels.Discord.Enabled = enabled
 				cfg.Channels.Discord.AllowFrom = allowFrom

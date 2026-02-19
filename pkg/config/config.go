@@ -171,10 +171,13 @@ type WhatsAppConfig struct {
 }
 
 type TelegramConfig struct {
-	Enabled   bool                `json:"enabled" env:"PICOCLAW_CHANNELS_TELEGRAM_ENABLED"`
-	Token     string              `json:"token" env:"PICOCLAW_CHANNELS_TELEGRAM_TOKEN"`
-	Proxy     string              `json:"proxy" env:"PICOCLAW_CHANNELS_TELEGRAM_PROXY"`
-	AllowFrom FlexibleStringSlice `json:"allow_from" env:"PICOCLAW_CHANNELS_TELEGRAM_ALLOW_FROM"`
+	Enabled         bool                `json:"enabled" env:"PICOCLAW_CHANNELS_TELEGRAM_ENABLED"`
+	Token           string              `json:"token" env:"PICOCLAW_CHANNELS_TELEGRAM_TOKEN"`
+	BotToken        string              `json:"bot_token,omitempty" env:"PICOCLAW_CHANNELS_TELEGRAM_BOT_TOKEN"`
+	Proxy           string              `json:"proxy" env:"PICOCLAW_CHANNELS_TELEGRAM_PROXY"`
+	GroupPolicy     string              `json:"group_policy" env:"PICOCLAW_CHANNELS_TELEGRAM_GROUP_POLICY"`
+	MentionPatterns []string            `json:"mention_patterns" env:"PICOCLAW_CHANNELS_TELEGRAM_MENTION_PATTERNS"`
+	AllowFrom       FlexibleStringSlice `json:"allow_from" env:"PICOCLAW_CHANNELS_TELEGRAM_ALLOW_FROM"`
 }
 
 type FeishuConfig struct {
@@ -341,9 +344,12 @@ func DefaultConfig() *Config {
 				AllowFrom: FlexibleStringSlice{},
 			},
 			Telegram: TelegramConfig{
-				Enabled:   false,
-				Token:     "",
-				AllowFrom: FlexibleStringSlice{},
+				Enabled:         false,
+				Token:           "",
+				BotToken:        "",
+				GroupPolicy:     "all",
+				MentionPatterns: []string{},
+				AllowFrom:       FlexibleStringSlice{},
 			},
 			Feishu: FeishuConfig{
 				Enabled:           false,

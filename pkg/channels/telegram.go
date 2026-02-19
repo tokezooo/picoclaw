@@ -48,6 +48,10 @@ func (c *thinkingCancel) Cancel() {
 func NewTelegramChannel(cfg *config.Config, bus *bus.MessageBus) (*TelegramChannel, error) {
 	var opts []telego.BotOption
 	telegramCfg := cfg.Channels.Telegram
+	token := strings.TrimSpace(telegramCfg.Token)
+	if token == "" {
+		token = strings.TrimSpace(telegramCfg.BotToken)
+	}
 
 	if telegramCfg.Proxy != "" {
 		proxyURL, parseErr := url.Parse(telegramCfg.Proxy)
@@ -61,7 +65,7 @@ func NewTelegramChannel(cfg *config.Config, bus *bus.MessageBus) (*TelegramChann
 		}))
 	}
 
-	bot, err := telego.NewBot(telegramCfg.Token, opts...)
+	bot, err := telego.NewBot(token, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create telegram bot: %w", err)
 	}
@@ -239,6 +243,14 @@ func (c *TelegramChannel) handleMessage(ctx context.Context, message *telego.Mes
 		content += message.Caption
 	}
 
+	if message.Chat.Type != "private" && !c.shouldProcessGroupMessage(message, content) {
+		logger.DebugCF("telegram", "Ignoring group message without trigger", map[string]interface{}{
+			"chat_id": fmt.Sprintf("%d", chatID),
+			"policy":  strings.ToLower(strings.TrimSpace(c.config.Channels.Telegram.GroupPolicy)),
+		})
+		return nil
+	}
+
 	if len(message.Photo) > 0 {
 		photo := message.Photo[len(message.Photo)-1]
 		photoPath := c.downloadPhoto(ctx, photo.FileID)
@@ -411,6 +423,84 @@ func parseChatID(chatIDStr string) (int64, error) {
 	var id int64
 	_, err := fmt.Sscanf(chatIDStr, "%d", &id)
 	return id, err
+}
+
+func (c *TelegramChannel) shouldProcessGroupMessage(message *telego.Message, content string) bool {
+	policy := strings.ToLower(strings.TrimSpace(c.config.Channels.Telegram.GroupPolicy))
+	if policy == "" || policy == "all" {
+		return true
+	}
+
+	if policy != "mention_only" {
+		return true
+	}
+
+	if c.isReplyToBot(message) {
+		return true
+	}
+
+	if c.hasBotMention(message) {
+		return true
+	}
+
+	return matchMentionPatterns(content, c.config.Channels.Telegram.MentionPatterns)
+}
+
+func (c *TelegramChannel) isReplyToBot(message *telego.Message) bool {
+	return message.ReplyToMessage != nil && message.ReplyToMessage.From != nil && message.ReplyToMessage.From.IsBot
+}
+
+func (c *TelegramChannel) hasBotMention(message *telego.Message) bool {
+	botUsername := strings.TrimSpace(strings.ToLower(c.bot.Username()))
+	if botUsername == "" {
+		return false
+	}
+
+	botHandle := "@" + botUsername
+	text := strings.ToLower(strings.TrimSpace(message.Text))
+	caption := strings.ToLower(strings.TrimSpace(message.Caption))
+	if strings.Contains(text, botHandle) || strings.Contains(caption, botHandle) {
+		return true
+	}
+
+	return hasHandleInEntities(message.Text, message.Entities, botHandle) ||
+		hasHandleInEntities(message.Caption, message.CaptionEntities, botHandle)
+}
+
+func hasHandleInEntities(content string, entities []telego.MessageEntity, botHandle string) bool {
+	if content == "" || len(entities) == 0 {
+		return false
+	}
+
+	runes := []rune(content)
+	for _, e := range entities {
+		if e.Type != "mention" || e.Offset < 0 || e.Length <= 0 {
+			continue
+		}
+		end := e.Offset + e.Length
+		if end > len(runes) {
+			continue
+		}
+		entityText := strings.ToLower(string(runes[e.Offset:end]))
+		if entityText == botHandle {
+			return true
+		}
+	}
+	return false
+}
+
+func matchMentionPatterns(content string, patterns []string) bool {
+	if strings.TrimSpace(content) == "" || len(patterns) == 0 {
+		return false
+	}
+	text := strings.ToLower(content)
+	for _, p := range patterns {
+		token := strings.ToLower(strings.TrimSpace(p))
+		if token != "" && strings.Contains(text, token) {
+			return true
+		}
+	}
+	return false
 }
 
 func markdownToTelegramHTML(text string) string {

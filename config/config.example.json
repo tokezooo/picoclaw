@@ -13,7 +13,10 @@
     "telegram": {
       "enabled": false,
       "token": "YOUR_TELEGRAM_BOT_TOKEN",
+      "bot_token": "",
       "proxy": "",
+      "group_policy": "all",
+      "mention_patterns": [],
       "allow_from": [
         "YOUR_USER_ID"
       ]
